@@ -4,50 +4,71 @@
 -->
 
 <template>
-	<a
-		v-if="richObject"
-		:href="richObject.link"
-		target="_blank"
-		class="collective-page"
-		@click="clickLink">
-		<div class="collective-page--image">
-			<span
-				v-if="emoji"
-				class="page-emoji">
-				{{ emoji }}
-			</span>
-			<PageIcon
-				v-else
-				:size="50" />
-		</div>
-		<div class="collective-page--info">
-			<div class="line">
-				<strong>
-					{{ richObject.page.title }}
-				</strong>
+	<div v-if="richObject" class="collective-page">
+		<!-- Inaccessible reference (not clickable) -->
+		<div v-if="notFound" class="collective-page--content">
+			<div class="collective-page--image">
+				<CollectivesIcon :size="50" />
 			</div>
-			<div class="description">
-				{{ richObject.description }}
-			</div>
-			<div class="last-edited">
-				{{ richObject.lastEdited }}
-				<NcUserBubble
-					:user="richObject.page.lastUserId"
-					:display-name="richObject.page.lastUserDisplayName" />
+			<div class="collective-page--info">
+				<div class="line">
+					<strong>
+						{{ t('collectives', 'Page not found') }}
+					</strong>
+				</div>
+				<div class="description">
+					{{ t('collectives', 'This link points to a Collectives page, but either you lack the permission to see it or the page has been moved.') }}
+				</div>
 			</div>
 		</div>
-	</a>
+		<!-- Accessible reference (clickable) -->
+		<a
+			v-else
+			:href="richObject.link"
+			target="_blank"
+			class="collective-page--content"
+			@click="clickLink">
+			<div class="collective-page--image">
+				<span
+					v-if="emoji"
+					class="page-emoji">
+					{{ emoji }}
+				</span>
+				<PageIcon
+					v-else
+					:size="50" />
+			</div>
+			<div class="collective-page--info">
+				<div class="line">
+					<strong>
+						{{ richObject.page.title }}
+					</strong>
+				</div>
+				<div class="description">
+					{{ richObject.description }}
+				</div>
+				<div class="last-edited">
+					{{ richObject.lastEdited }}
+					<NcUserBubble
+						:user="richObject.page.lastUserId"
+						:display-name="richObject.page.lastUserDisplayName" />
+				</div>
+			</div>
+		</a>
+	</div>
 </template>
 
 <script>
 import { generateUrl } from '@nextcloud/router'
 import NcUserBubble from '@nextcloud/vue/components/NcUserBubble'
+import CollectivesIcon from '../components/Icon/CollectivesIcon.vue'
 import PageIcon from '../components/Icon/PageIcon.vue'
 
 export default {
 	name: 'PageReferenceWidget',
 
 	components: {
+		CollectivesIcon,
 		PageIcon,
 		NcUserBubble,
 	},
@@ -74,6 +95,10 @@ export default {
 	computed: {
 		emoji() {
 			return this.richObject.page.emoji
+		},
+
+		notFound() {
+			return !this.richObject?.page
 		},
 	},
 

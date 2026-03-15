@@ -211,6 +211,17 @@ class SearchablePageReferenceProvider extends ADiscoverableReferenceProvider imp
 		return $page;
 	}
 
+	private function inaccessibleReference(string $referenceText): IReference {
+		$reference = new Reference($referenceText);
+		$reference->setRichObject(
+			self::RICH_OBJECT_TYPE,
+			[
+				'page' => null,
+			],
+		);
+		return $reference;
+	}
+
 	private function resolve(string $referenceText, bool $public = false, string $sharingToken = ''): ?IReference {
 		if (!$this->matchReference($referenceText)) {
 			return null;
@@ -226,14 +237,17 @@ class SearchablePageReferenceProvider extends ADiscoverableReferenceProvider imp
 		$collectiveName = $pageReferenceInfo['collectiveName'];
 
 		if ($public && !$sharingToken) {
-			// fallback to opengraph for public lookups without share token
-			return $this->linkReferenceProvider->resolveReference($referenceText);
+			// fallback to empty page for public lookups without share token
+			return $this->inaccessibleReference($referenceText);
 		}
 		try {
 			$collective = $this->getCollective($collectiveId, $collectiveName, $sharingToken);
 			$page = $this->getPage($collective, $pageReferenceInfo, $public);
+		} catch (NotFoundException) {
+			// fallback to empty page
+			return $this->inaccessibleReference($referenceText);
 		} catch (Exception|Throwable) {
-			// fallback to opengraph if it matches, but somehow we can't resolve
+			// Unexpected error — fall back to opengraph
 			return $this->linkReferenceProvider->resolveReference($referenceText);
 		}
 
